@@ -213,7 +213,6 @@ public abstract class AbstractHelperDialect extends AbstractDialect implements C
             return pageList;
         }
         page.addAll(pageList);
-        System.out.println("page");
         if (!page.isCount()) {
             page.setTotal(-1);
         } else if ((page.getPageSizeZero() != null && page.getPageSizeZero()) && page.getPageSize() == 0) {

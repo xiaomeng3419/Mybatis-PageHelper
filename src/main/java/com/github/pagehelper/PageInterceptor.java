@@ -194,7 +194,6 @@ public class PageInterceptor implements Interceptor {
                     msCountMap.put(countMsId, countMs);
                 }
             }
-            System.out.println("count sql :" + boundSql.getSql());
             count = ExecutorUtil.executeAutoCount(this.dialect, executor, countMs, parameter, boundSql, rowBounds, resultHandler);
         }
         return count;

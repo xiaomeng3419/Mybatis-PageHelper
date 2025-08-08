@@ -159,7 +159,6 @@ public abstract class ExecutorUtil {
         CacheKey countKey = executor.createCacheKey(countMs, parameter, RowBounds.DEFAULT, boundSql);
         //调用方言获取 count sql
         String countSql = dialect.getCountSql(countMs, boundSql, parameter, rowBounds, countKey);
-        System.out.println("========coutnsql:"+countSql);
         //countKey.update(countSql);
         BoundSql countBoundSql = new BoundSql(countMs.getConfiguration(), countSql, boundSql.getParameterMappings(), parameter);
         //当使用动态 SQL 时，可能会产生临时的参数，这些参数需要手动设置到新的 BoundSql 中
@@ -205,28 +204,21 @@ public abstract class ExecutorUtil {
             parameter = dialect.processParameterObject(ms, parameter, boundSql, pageKey);
             //调用方言获取分页 sql
             String pageSql = dialect.getPageSql(ms, boundSql, parameter, rowBounds, pageKey);
-            System.out.println("====PageBoundSql："+ pageSql);
-//            System.out.println("====PageBoundSql, par："+ JSONUtils.toJSONString(parameter));
             if (pageSql.contains("LIMIT") || pageSql.contains("limit")) {
-//                pageSql = replaceLimitPlaceholders(pageSql, (Map<String, Object>) parameter);
-                System.out.println("=============new SQL:" + pageSql);
-            }else {
-                System.out.println("=============");
+                pageSql = replaceLimitPlaceholders(pageSql, (Map<String, Object>) parameter);
             }
-
 
             Map<String, Object> additionalParameters = getAdditionalParameter(boundSql);
             List<ParameterMapping> parameterMappings = boundSql.getParameterMappings();
             List<ParameterMapping> newMapping = new ArrayList<ParameterMapping>();
-            if(!parameterMappings.isEmpty()){
+            if (!parameterMappings.isEmpty()) {
                 for (ParameterMapping it : parameterMappings) {
-                    if(it.getProperty().equals("First_PageHelper") || it.getProperty().equals("Second_PageHelper")){
+                    if (it.getProperty().equals("First_PageHelper") || it.getProperty().equals("Second_PageHelper")) {
                         continue;
                     }
                     newMapping.add(it);
                 }
             }
-//            BoundSql pageBoundSql = new BoundSql(ms.getConfiguration(), pageSql, newMapping, parameter);
             BoundSql pageBoundSql = new BoundSql(ms.getConfiguration(), pageSql, boundSql.getParameterMappings(), parameter);
 
             //设置动态参数
@@ -238,16 +230,14 @@ public abstract class ExecutorUtil {
                 pageBoundSql = ((BoundSqlInterceptor.Chain) dialect).doBoundSql(BoundSqlInterceptor.Type.PAGE_SQL, pageBoundSql, pageKey);
             }
             //执行分页查询
-//            return executor.query(ms, parameter, RowBounds.DEFAULT, resultHandler, pageKey, pageBoundSql);
             return executor.query(ms, excludeParam((Map<String, Object>) parameter), RowBounds.DEFAULT, resultHandler, pageKey, pageBoundSql);
         } else {
             //不执行分页的情况下，也不执行内存分页
-            System.out.println("=========");
             return executor.query(ms, parameter, RowBounds.DEFAULT, resultHandler, cacheKey, boundSql);
         }
     }
 
-    private static Map<String , Object> excludeParam(Map<String, Object> paramMap){
+    private static Map<String, Object> excludeParam(Map<String, Object> paramMap) {
         paramMap.remove("First_PageHelper");
         paramMap.remove("Second_PageHelper");
         return paramMap;
@@ -255,7 +245,6 @@ public abstract class ExecutorUtil {
 
 
     public static String replaceLimitPlaceholders(String sql, Map<String, Object> paramMap) {
-        // 正则匹配LIMIT子句（不区分大小写）
         Pattern pattern = Pattern.compile(
                 "\\bLIMIT\\b\\s*(.*?)(?=\\s*(?:;|\\b(?:ORDER\\s+BY|GROUP\\s+BY|HAVING|WINDOW|UNION|EXCEPT|INTERSECT|FOR|LOCK|INTO\\s+OUTFILE|PROCEDURE|INTO|OUTFILE)\\b|$))",
                 Pattern.CASE_INSENSITIVE
@@ -263,14 +252,12 @@ public abstract class ExecutorUtil {
         Matcher matcher = pattern.matcher(sql);
 
         if (matcher.find()) {
-            String entireLimitClause = matcher.group(0); // 完整LIMIT子句
+            String entireLimitClause = matcher.group(0);
             int placeholderCount = countPlaceholders(entireLimitClause);
 
             if (placeholderCount == 0) {
-                return sql; // 无占位符直接返回
+                return sql;
             }
-
-            // 验证参数是否存在
             if (!paramMap.containsKey("First_PageHelper")) {
                 throw new IllegalArgumentException("Missing 'first' parameter for LIMIT clause");
             }
@@ -284,20 +271,17 @@ public abstract class ExecutorUtil {
                 secondValue = paramMap.get("Second_PageHelper");
             }
 
-            // 替换占位符并处理逗号
             String newLimitClause = replacePlaceholders(
                     entireLimitClause,
                     secondValue,
-                    firstValue,
-                    placeholderCount
+                    firstValue
             );
 
-            // 拼接新SQL
             return sql.substring(0, matcher.start())
                     + newLimitClause
                     + sql.substring(matcher.end());
         }
-        return sql; // 未找到LIMIT子句
+        return sql;
     }
 
     private static int countPlaceholders(String clause) {
@@ -311,12 +295,10 @@ public abstract class ExecutorUtil {
     private static String replacePlaceholders(
             String clause,
             Object firstValue,
-            Object secondValue,
-            int totalPlaceholders
+            Object secondValue
     ) {
         StringBuilder result = new StringBuilder();
-        int currentCount = 0; // 当前遇到的占位符计数
-        boolean afterFirstPlaceholder = false; // 标记是否已处理第一个占位符
+        int currentCount = 0;
         System.out.println("secondValue");
         System.out.println(secondValue);
         for (char c : clause.toCharArray()) {
@@ -325,11 +307,7 @@ public abstract class ExecutorUtil {
                 if (currentCount == 1) {
                     result.append(firstValue).append(" ");
 //                    result.append("? ");
-                    afterFirstPlaceholder = true;
                 } else if (currentCount == 2) {
-                    // 添加OFFSET关键字并替换第二个占位符
-//                    result.append(" OFFSET ").append(secondValue);
-//                    result.append(" OFFSET ").append("?");
                     result.append(" ").append(secondValue);
                 } else {
                     result.append('?'); // 多余占位符保留
